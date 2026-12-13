@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-$digest'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>$schedule review · Repo Sweep</title>
+<style>
+*{box-sizing:border-box}
+body{max-width:860px;margin:0 auto;padding:36px 20px 80px;background:#f6f7f3;color:#19352e;font:16px/1.5 system-ui;overflow-wrap:anywhere}
+header{border-top:5px solid #197b5d;padding:18px 0}
+h1,h2,p{margin:8px 0} h1{font-size:clamp(28px,5vw,44px);line-height:1.15;letter-spacing:-.04em}
+h2{font-size:22px;line-height:1.25}small,.row span,.row label{font-weight:650;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+button,summary,input{cursor:pointer;accent-color:#197b5d}
+button{color:#fff;background:#16664d;border:1px solid #16664d;border-radius:7px;padding:8px 13px;font:600 14px system-ui}
+button:disabled{opacity:.45;cursor:default}
+article button{margin-left:auto;background:white;color:#16664d}
+article{border:1px solid #d5dfd9;border-radius:14px;background:white;padding:22px;margin-top:18px}
+.critical,.high{color:#a6361b}.medium{color:#835208}
+.reason,code,pre,textarea{font-size:14px;color:#445b53}
+pre,textarea{white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f5f2;padding:14px;border-radius:6px}
+summary{font-weight:600;color:#16664d}
+details{margin-top:14px}
+textarea{width:100%;height:13em}
+</style>
+<header><small>Repo Sweep / $schedule</small>
+<h1>$count $noun</h1>
+<details $expanded><summary>$status coverage · $done of $total $checkout reviewed</summary>$gaps$notes</details>
+</header>
+<div class="row"><button id="selected" disabled>Copy selected</button><button id="all">Copy all</button>
+<span id="status" role="status"></span></div>
+<textarea hidden readonly aria-label="Manual copy"></textarea>
+<main>$cards</main>
+<script>
+const cards = Array.from(document.querySelectorAll('article'));
+const selected = document.getElementById('selected');
+const all = document.getElementById('all');
+const message = document.getElementById('status');
+const manual = document.querySelector('textarea');
+const checked = () => cards.filter(card => card.querySelector('input').checked);
+async function copy(list) {
+  if (!list.length) return;
+  const text = list.map(card => card.querySelector('pre').textContent).join('\n\n---\n\n');
+  manual.hidden = true;
+  try {
+    await navigator.clipboard.writeText(text);
+    message.textContent = 'Copied ' + list.length;
+  } catch {
+    manual.value = text;
+    manual.hidden = false;
+    manual.focus();
+    manual.select();
+    message.textContent = 'Press ⌘C or Ctrl+C to copy';
+  }
+}
+cards.forEach(card => {
+  card.querySelector('button').onclick = () => copy([card]);
+  card.querySelector('input').onchange = () => { selected.disabled = !checked().length; };
+});
+all.disabled = !cards.length;
+selected.onclick = () => copy(checked());
+all.onclick = () => copy(cards);
+</script>
+</html>

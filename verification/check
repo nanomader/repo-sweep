@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+"""Check model theorems, then compare actual checkpoint files to the Lean observations."""
+
+import contextlib
+import io
+import itertools
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+here = Path(__file__).resolve().parent
+sys.path.insert(0, str(here.parent))
+import sweep
+
+version = (here / "lean-toolchain").read_text().strip().split(":v")[1]
+if not subprocess.check_output(["lean", "--version"], text=True, cwd=here).startswith("Lean (version " + version + ","):
+    sys.exit(f"Use Lean {version} to check the model.")
+lines = subprocess.check_output(["lean", "-DwarningAsError=true", "--run", "Checkpoints.lean"], cwd=here, text=True)
+remaining = set(itertools.product([False, True], repeat=5))
+for line in lines.splitlines():
+    fields = line.split()
+    inputs = tuple({"false": False, "true": True}[v] for v in fields[:5])
+    remaining.remove(inputs)
+    daily, saved, complete, current, peer_complete = inputs
+    inventory = {key: dict(key=key, start="0", head="1", generation="a") for key in ("first", "peer")}
+    done = {key for key, ok in zip(inventory, (complete, peer_complete)) if ok}
+    with tempfile.TemporaryDirectory() as temp:
+        state = Path(temp)
+        with sweep.checkpoints(state) as entries:
+            entries.update(first=["0", "a" if current else "b"], peer=["0", "a"])
+        with contextlib.redirect_stderr(io.StringIO()):
+            sweep.advance(state, inventory, done, daily, saved)
+        with sweep.checkpoints(state) as entries:
+            if [entries[key][0] for key in inventory] != fields[5:]:
+                sys.exit("Checkpoint mismatch for " + line)
+if remaining:
+    sys.exit("Incomplete Lean observations")
+print("Checked checkpoint theorems and all 32 runtime cases.")
