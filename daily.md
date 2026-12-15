@@ -14,7 +14,7 @@ Use each checkout's `changes.json` for committed changes since its saved startin
 
 Account for every changed path. Group related changes by the behavior they affect. Include changes to defaults, configuration, migrations and removed checks. Trace changed decisions back to reachable callers and existing data, then forward through unchanged consumers to observable results. When a fix covers one path, check whether this change exposes the same problem elsewhere. Look for interactions between changes that appear harmless in isolation.
 
-For each candidate, compare the same starting state and action at the saved revision and recorded HEAD. Cite the change that breaks a working case, makes an existing failure reachable or introduces a broken path. Explain the difference in the evidence. Exclude failures unchanged by the diff, including variants. If `full_tree` is true, review the current tree instead and make no claim about when a defect began.
+For each candidate, compare the same starting state and action at the starting revision and recorded HEAD. Cite the change that breaks a working case, makes an existing failure reachable or introduces a broken path. Explain the difference in the evidence. Exclude failures unchanged by the diff, including variants. If `full_tree` is true, review the current tree instead and make no claim about when a defect began.
 
 For a failure spanning repositories, show how the components connect and why the versions can interact. Check dependency versions, configuration or supported rollout order. Do not infer production use from local HEADs.
 
@@ -29,7 +29,7 @@ The launcher resolves each linked repository's `refs/heads/main` once for this s
 - [Supabase · Postgres Best Practices](https://github.com/supabase/agent-skills/blob/main/skills/supabase-postgres-best-practices/SKILL.md)
   Use for any Postgres workflow, regardless of hosting. Follow the references relevant to the queries, schema, migrations or access policies you find.
 - [Sentry · Find Bugs](https://github.com/getsentry/skills/blob/main/skills/find-bugs/SKILL.md)
-  Use its verification guidance on the prepared daily comparison. Ignore its default branch comparison.
+  Use its verification guidance on the selected daily comparison. Ignore its default branch comparison.
 - [Trail of Bits · Variant Analysis](https://github.com/trailofbits/skills/blob/main/plugins/variant-analysis/skills/variant-analysis/SKILL.md)
   Use when a confirmed bug gives you a specific root cause to look for elsewhere.
 

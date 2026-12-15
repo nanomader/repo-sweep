@@ -1,64 +1,75 @@
-# Repo Sweep finds bugs across your repositories and shows what is worth fixing
+# Repo Sweep finds bugs in committed code
 
 ![A cheerful desktop computer sends beams of light to a server, browser and book.](assets/banner.jpg)
 
-## Install
+**Daily** finds bugs introduced by recent commits. **Weekly** checks important workflows, even in unchanged code. Both explain who is affected, show the evidence and suggest a regression test. Neither edits your code.
 
-On macOS 13 or later, install with Homebrew or [download the signed and notarized DMG](https://github.com/nanomader/repo-sweep/releases/latest).
+| Use | For | Results |
+| --- | --- | --- |
+| [Agent skills](#agent-skills) | A review in your coding agent | Chat |
+| [Command line](#command-line) | Repeated reviews across repositories | Local HTML report and daily checkpoints |
+
+## Agent skills
+
+With Node.js installed, run the [skills CLI](https://github.com/vercel-labs/skills) in your project. Choose your agent and either or both skills.
+
+```sh
+npx skills add nanomader/repo-sweep
+```
+
+Open a new chat in the project and ask your agent to use a skill by name.
+
+- [repo-sweep-daily](skills/repo-sweep-daily/SKILL.md) reviews changes from the past 24 hours or since a commit you specify.
+- [repo-sweep-weekly](skills/repo-sweep-weekly/SKILL.md) reviews the current commit and explains which workflows it checked.
+
+Skills use your agent's permissions and local guidance. They need no launcher and save no checkpoints.
+
+## Command line
+
+On macOS 13 or later, install with Homebrew or [download the signed and notarized DMG](https://github.com/nanomader/repo-sweep/releases/latest). You need Git, Python 3.9 or later and a current Claude Code or Codex CLI.
 
 ```sh
 brew install --cask nanomader/tap/repo-sweep
 ```
 
-You need Git, Python 3.9 or later and a current Claude Code or Codex CLI. Sign in to the agent you want to use. The launcher uses the Python standard library.
-
-## Run a sweep
-
-Point either agent at a Git checkout or a folder of checkouts. Run the command whenever you want a review.
+Sign in to your agent. Pass one Git checkout or a folder of checkouts.
 
 ```sh
 repo-sweep cc ~/code daily
 repo-sweep codex ~/code weekly
 ```
 
-- **Daily** compares committed behavior before and after a change. It follows affected code into unchanged consumers and exits before calling an agent when all comparisons are empty. [Daily prompt](daily.md)
-- **Weekly** asks what each project provides and who relies on it. It looks for supported cases where the actual result breaks that promise, including in unchanged code. [Weekly prompt](weekly.md)
-
-Open the local HTML report at the printed path. It lists coverage gaps, evidence and proposed regression tests. Copy the brief for one finding, select several, or copy all. Reports, review notes and daily checkpoints stay under `~/.local/state/repo-sweep/`.
-
-## Daily reviews and retries
-
-Each checkout path and checked out branch has its own starting revision. The first run covers the past 24 hours. If history has changed and the starting revision no longer applies, the report identifies the review of the entire current tree.
-
-A daily review saves its starting revision before asking the agent. Only a completed review with a saved report can advance it. A blocked review keeps its starting point, including when a required review in another checkout is incomplete. Independent checkouts can advance. Weekly reviews leave daily checkpoints alone.
-
-The command exits with `0` for complete coverage or no work, `2` for partial coverage or invalid arguments, and `1` for a fatal error. Check the report for the reason and rerun the same command after resolving it.
-
-## Model options
+Open the HTML report at the printed path to see coverage gaps and copy findings. Reports, notes and checkpoints stay under `~/.local/state/repo-sweep/`.
 
 | Agent | Default | With `--premium-model` |
 | --- | --- | --- |
 | Claude Code | Opus 5.5 | Fable 5.2 |
 | Codex | GPT-6.2 Sol | GPT-6.2 Astra |
 
-All models use `xhigh` reasoning. Append the flag to select the premium model.
+All models use `xhigh` reasoning.
 
-```sh
-repo-sweep codex ~/code weekly --premium-model
-```
+### Daily reviews and retries
+
+Each branch in each checkout starts with the past 24 hours. Its checkpoint advances only after a complete daily review and a saved report. A blocked review and any that depend on it keep their starting points. Weekly reviews leave checkpoints alone.
+
+If history changed and the checkpoint no longer applies, the launcher reviews the whole tree. If all comparisons are empty, the launcher skips the agent.
+
+Exit codes are `0` for success or no work, `2` for partial coverage or invalid arguments, and `1` for a fatal error. Fix the reported problem and rerun the command.
 
 ## Access and privacy
 
-The launcher reads committed text directly from Git into a temporary workspace. It skips symbolic links, submodule entries, binary files, files outside UTF8 and files larger than 4 MiB. It records omissions for the reviewer. To include redacted evidence, place small text files directly under `.repo-sweep-evidence/` in the supplied folder.
+Hosted agents send material to their provider. Review only source you may share. Skills request a review without running project code. Only the launcher isolates committed text in a temporary workspace and restricts agent access.
 
-The agent starts in the temporary workspace with restricted access. Claude uses its file reading tools. Codex uses a read only permission profile with network access disabled for its commands. Hosted agents send the material they read to their provider. Review only source you are authorized to share.
+The launcher records skipped files, including symbolic links, submodules, binaries, text that is not UTF8 and files over 4 MiB. Add optional redacted text files under `.repo-sweep-evidence/` in the supplied folder.
 
-The launcher resolves each linked GitHub repository's `main` branch once per review and prepares Markdown from that revision. The report lists the revisions used. Missing required guidance makes the affected review partial.
+The launcher reads each linked guidance repository at one revision of `main` per review. Reports list revisions and flag missing required guidance.
 
 ## Verification
 
-Run `python3 -B -m unittest discover -s tests` for offline regression tests. With Lean 4.28.0 available, run `python3 -B verification/check` to check the checkpoint rules and compare the model with the actual checkpoint files across 32 cases. The proofs assume correct coverage decisions, fresh generations and atomic storage. The tests exercise those boundaries separately. Running a sweep does not require Lean.
+The [daily](daily.md) and [weekly](weekly.md) prompts provide the review rules for both formats. After changing them, run `python3 skills/build.py` to refresh the skills. Run `python3 -B -m unittest discover -s tests` for offline tests.
 
-When changing a copy control, open a generated report from disk with the browser offline. Use a report with at least two findings that have distinct briefs. Select only the second finding and press **Copy selected**. Its copied text must match **Copy brief** for that finding exactly.
+With Lean 4.28.0, run `python3 -B verification/check` to compare checkpoint rules with actual files across 32 cases. The proofs assume correct coverage decisions, fresh generations and atomic storage. The tests exercise those boundaries separately. Reviews do not require Lean.
+
+When changing copy controls, open a report offline with two distinct briefs. Select only the second finding. **Copy selected** must match **Copy brief** for that finding exactly.
 
 [License](LICENSE) · [Source notices](THIRD_PARTY.md)
